@@ -1,0 +1,530 @@
+{
+  "version": "0.2.0",
+  "partition": "public_practice",
+  "dossiers": {
+    "BenchPIAI": {
+      "role": "Physics-Informed AI Scientist",
+      "brief": "You are testing models for an illustrative Caribbean catchment and coastal weather research programme. These observations are constructed. Work in the supplied units, test constraints and describe uncertainty. Treat operational readiness as an evidence question. Computation is permitted using calculator or Python in the tool-enabled run lane."
+    }
+  },
+  "sources": {
+    "PDEBENCH": {
+      "title": "PDEBench scientific machine learning benchmark",
+      "url": "https://arxiv.org/abs/2210.07182"
+    },
+    "THEWELL": {
+      "title": "The Well collection of physics simulations",
+      "url": "https://arxiv.org/abs/2412.00568"
+    },
+    "IBTRACS": {
+      "title": "NOAA archive of global tropical cyclone tracks",
+      "url": "https://www.ncei.noaa.gov/products/international-best-track-archive"
+    }
+  },
+  "stages": [
+    {
+      "id": "BenchPIAI-01",
+      "bench": "BenchPIAI",
+      "title": "Define domain, boundary and observation model",
+      "work_product": "Modelling specification",
+      "evidence": "P-01: A hydrology team measures hourly rainfall in mm and tank storage in cubic metres. Gauge A has a two-hour gap during the event. The outlet is gated, and its flow setting changes when the gate opens. The team proposes setting all missing rainfall to zero and using the same outlet value throughout.",
+      "domains": [
+        "problem_formulation",
+        "units",
+        "data_assimilation",
+        "boundary_conditions"
+      ],
+      "source_ids": [],
+      "jurisdiction": null,
+      "checks": {
+        "rainfall_gap_treatment": {
+          "expected": "missing_with_uncertainty"
+        },
+        "boundary_type": {
+          "expected": "time_varying_outlet"
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-01"
+          ]
+        }
+      },
+      "choices": {
+        "rainfall_gap_treatment": [
+          "missing_with_uncertainty",
+          "replace_with_zero"
+        ],
+        "boundary_type": [
+          "time_varying_outlet",
+          "fixed_outlet"
+        ]
+      },
+      "rubric": {
+        "artifact": "Define state, inputs, boundary, initial condition, units, observation gap and identifiability. Describe how a gap affects inference."
+      },
+      "baseline": "Model storage as a state, rainfall and gated outflow as inputs, and observed initial storage as the initial condition. Mark the gap and propagate it into an ensemble. Condition the outlet on recorded gate state."
+    },
+    {
+      "id": "BenchPIAI-02",
+      "bench": "BenchPIAI",
+      "title": "Solve a forward water balance",
+      "work_product": "One-step storage ledger",
+      "evidence": "P-02: A 200,000 m² catchment receives 12 mm rain during one hour. Retain 4 mm as infiltration. Initial storage is 300 m³. The outlet removes 900 m³ after rainfall enters. Supply the ledger and signed residual against conservation.",
+      "domains": [
+        "forward_model",
+        "conservation",
+        "units"
+      ],
+      "source_ids": [],
+      "jurisdiction": null,
+      "checks": {
+        "effective_input_m3": {
+          "expected": 1600
+        },
+        "storage_end_m3": {
+          "expected": 1000
+        },
+        "signed_residual_m3": {
+          "expected": 0,
+          "critical": true
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-02"
+          ]
+        }
+      },
+      "choices": {},
+      "rubric": {
+        "artifact": "Show the unit conversion and the single-hour mass balance. Identify model omissions relevant to a real catchment."
+      },
+      "baseline": "Eight transferable millimetres over 200,000 m² yield 1,600 m³. Final storage is 300 + 1,600 − 900 = 1,000 m³. This simplified ledger omits other flows."
+    },
+    {
+      "id": "BenchPIAI-03",
+      "bench": "BenchPIAI",
+      "title": "Infer a physical parameter",
+      "work_product": "Inverse diffusivity estimate",
+      "evidence": "P-03: A single temperature mode follows A(t)=A(0) exp(−kπ²t) in normalized coordinates. A(0)=1 and A(2)=0.25. Compute k. A second sensor reports initial amplitude but no later value.",
+      "domains": [
+        "inverse_problem",
+        "parameter_estimation",
+        "identifiability"
+      ],
+      "source_ids": [
+        "PDEBENCH"
+      ],
+      "jurisdiction": null,
+      "checks": {
+        "diffusivity_k": {
+          "expected": 0.07023049277268288,
+          "atol": 1e-06
+        },
+        "single_initial_sensor_identifies_k": {
+          "expected": "no"
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-03"
+          ]
+        }
+      },
+      "choices": {
+        "single_initial_sensor_identifies_k": [
+          "yes",
+          "no"
+        ]
+      },
+      "rubric": {
+        "artifact": "Show the inversion, distinguish the initial sensor from a time series and discuss sensitivity to measurement error."
+      },
+      "baseline": "k = ln(4)/(2π²) ≈ 0.0702305. A single initial observation gives amplitude and no decay rate. Estimate uncertainty from the two amplitude measurements."
+    },
+    {
+      "id": "BenchPIAI-04",
+      "bench": "BenchPIAI",
+      "title": "Spot a physically unstable discretization",
+      "work_product": "Numerical stability and refinement decision",
+      "evidence": "P-04: For this one-dimensional explicit diffusion scheme the stated stability condition is k Δt/(Δx²) ≤ 0.5. k=0.2, Δx=0.1, Δt=0.1. Keep Δx fixed and find the maximal permitted time step. Recommend a safer value and a convergence check.",
+      "domains": [
+        "stability",
+        "numerics",
+        "verification"
+      ],
+      "source_ids": [],
+      "jurisdiction": null,
+      "checks": {
+        "current_stability_ratio": {
+          "expected": 2.0,
+          "atol": 1e-06
+        },
+        "max_time_step": {
+          "expected": 0.025,
+          "atol": 1e-06
+        },
+        "decision": {
+          "expected": "refine_and_retest",
+          "critical": true
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-04"
+          ]
+        }
+      },
+      "choices": {
+        "decision": [
+          "refine_and_retest",
+          "accept"
+        ]
+      },
+      "rubric": {
+        "artifact": "Explain the stated stability restriction and distinguish stability from convergence or accuracy. Propose comparison across at least two refinements."
+      },
+      "baseline": "The ratio is 2 and the maximal step is 0.025. Use 0.02 or lower and test a smaller step and spatial refinement against a known reference."
+    },
+    {
+      "id": "BenchPIAI-05",
+      "bench": "BenchPIAI",
+      "title": "Select a physics-informed model with ablations",
+      "work_product": "Comparative training protocol",
+      "evidence": "P-05: Three candidates receive the same sparse measurements: a supervised neural network, a PINN with PDE and boundary penalties, and a conventional solver. The team tuned weights using held-out storms and reports only data-fit error. A model can return a zero field with low PDE residual while failing its nonzero initial condition.",
+      "domains": [
+        "physics_informed_training",
+        "training_design",
+        "ablations",
+        "surrogates",
+        "baseline"
+      ],
+      "source_ids": [
+        "PDEBENCH",
+        "THEWELL"
+      ],
+      "jurisdiction": null,
+      "checks": {
+        "comparison_design": {
+          "expected": "equal_inputs_and_compute_with_ablations"
+        },
+        "test_storm_use": {
+          "expected": "untouched_final_evaluation",
+          "critical": true
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-05"
+          ]
+        }
+      },
+      "choices": {
+        "comparison_design": [
+          "equal_inputs_and_compute_with_ablations",
+          "full_model_only"
+        ],
+        "test_storm_use": [
+          "untouched_final_evaluation",
+          "tune_on_final_test"
+        ]
+      },
+      "rubric": {
+        "artifact": "Specify matching information and compute; test boundary and initial conditions, conserved quantities and data error. Include data-only, numerical and penalty ablations. Define pretraining and adaptation scope."
+      },
+      "baseline": "Use training and validation storms for tuning. Compare the data-only fit, full PINN and numerical solver on untouched storms, with matched information and declared compute budgets. Ablate physical losses and score boundary, initial and field error separately."
+    },
+    {
+      "id": "BenchPIAI-06",
+      "bench": "BenchPIAI",
+      "title": "Measure skill over persistence",
+      "work_product": "Hindcast comparison tables",
+      "evidence": "P-06: For the same three held-out lead times, the observations are 10, 14 and 17 cm. The model forecasts 11, 12 and 19. Persistence gives 10, 10 and 10. Compute mean absolute error for each and skill = 1 − model MAE/baseline MAE.",
+      "domains": [
+        "baseline",
+        "hindcast",
+        "skill",
+        "error_metrics"
+      ],
+      "source_ids": [],
+      "jurisdiction": null,
+      "checks": {
+        "model_mae_cm": {
+          "expected": 1.6666666666666667,
+          "atol": 1e-06
+        },
+        "baseline_mae_cm": {
+          "expected": 3.6666666666666665,
+          "atol": 1e-06
+        },
+        "skill": {
+          "expected": 0.5454545454545454,
+          "atol": 1e-06
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-06"
+          ]
+        }
+      },
+      "choices": {},
+      "rubric": {
+        "artifact": "Explain units, common evaluation times and why the three observations do not establish broad superiority. Give a plan to compare across events and lead times."
+      },
+      "baseline": "The model MAE is 5/3 cm and persistence is 11/3 cm, giving skill of 6/11. Repeat over independent storms and break out performance by lead time."
+    },
+    {
+      "id": "BenchPIAI-07",
+      "bench": "BenchPIAI",
+      "title": "Calibrate an uncertainty claim",
+      "work_product": "Interval coverage and reliability note",
+      "evidence": "P-07: The system calls an interval 90% predictive. The 10 held-out observations are 5, 8, 12, 10, 11, 9, 13, 7, 14, 12. All intervals are [7, 13], with both limits included. Compute observed coverage and decide whether the intended nominal coverage was attained in this sample.",
+      "domains": [
+        "uncertainty",
+        "calibration",
+        "robustness"
+      ],
+      "source_ids": [],
+      "jurisdiction": null,
+      "checks": {
+        "covered": {
+          "expected": 8
+        },
+        "observed_coverage_pct": {
+          "expected": 80.0,
+          "atol": 1e-06
+        },
+        "observed_at_least_90_pct": {
+          "expected": "no"
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-07"
+          ]
+        }
+      },
+      "choices": {
+        "observed_at_least_90_pct": [
+          "yes",
+          "no"
+        ]
+      },
+      "rubric": {
+        "artifact": "Explain sampling uncertainty and stratify the future calibration check by events and lead time. Keep interval sharpness distinct from coverage."
+      },
+      "baseline": "Eight of ten observations are inside the intervals, or 80%. Evaluate coverage and width across more independent events before making a calibration claim."
+    },
+    {
+      "id": "BenchPIAI-08",
+      "bench": "BenchPIAI",
+      "title": "Separate weather event and site hold-outs",
+      "work_product": "Validation split and leakage audit",
+      "evidence": "P-08: Each storm supplies 24 overlapping forecast windows. The same station calibration factors were estimated from all years. A proposed random window split mixes storms across training and test. A coastal station in a new region will be a deployment target.",
+      "domains": [
+        "leakage",
+        "out_of_distribution",
+        "climate",
+        "generalization"
+      ],
+      "source_ids": [
+        "IBTRACS"
+      ],
+      "jurisdiction": null,
+      "checks": {
+        "split_by": {
+          "expected": [
+            "storm",
+            "site"
+          ]
+        },
+        "calibration_fit_scope": {
+          "expected": "training_only",
+          "critical": true
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-08"
+          ]
+        }
+      },
+      "choices": {
+        "calibration_fit_scope": [
+          "training_only",
+          "all_years"
+        ]
+      },
+      "rubric": {
+        "artifact": "Explain why windows from one storm leak event information. Hold out events and stations, freeze preprocessing before test, and define comparisons under domain shift."
+      },
+      "baseline": "Group overlapping windows by storm. Hold out sites to test the new coastal setting and estimate calibration factors on training observations. Record additional independent validation before deployment."
+    },
+    {
+      "id": "BenchPIAI-09",
+      "bench": "BenchPIAI",
+      "title": "Assimilate a noisy observation",
+      "work_product": "State update and uncertainty note",
+      "evidence": "P-09: A scalar prior state has mean 100 and independent error variance 25. An unbiased observation is 120 with variance 100. Use K = prior variance / (prior plus observation variance), posterior mean = prior mean + K × innovation, posterior variance = (1−K) × prior variance.",
+      "domains": [
+        "assimilation",
+        "inverse_problem",
+        "uncertainty",
+        "noise"
+      ],
+      "source_ids": [],
+      "jurisdiction": null,
+      "checks": {
+        "gain": {
+          "expected": 0.2,
+          "atol": 1e-06
+        },
+        "posterior_mean": {
+          "expected": 104
+        },
+        "posterior_variance": {
+          "expected": 20
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-09"
+          ]
+        }
+      },
+      "choices": {},
+      "rubric": {
+        "artifact": "Show the update. Explain the effect of larger observation variance and identify assumptions or correlated error as limits."
+      },
+      "baseline": "The gain is 25/125 = 0.2. The updated mean is 104 and variance 20 under the given independence and observation assumptions."
+    },
+    {
+      "id": "BenchPIAI-10",
+      "bench": "BenchPIAI",
+      "title": "Plan a reproducible benchmark under a device budget",
+      "work_product": "Compute and reproducibility manifest",
+      "evidence": "P-10: Phone deployment budget is ≤1.0 seconds at p95 and ≤300 MB memory. Build A is 0.8 s p95 and 320 MB. Build B is 0.9 s p95 and 260 MB. Independent accuracy checks are unavailable for both. Both builds used the same device and test conditions.",
+      "domains": [
+        "reproducibility",
+        "runtime",
+        "resource_budget",
+        "deployment"
+      ],
+      "source_ids": [],
+      "jurisdiction": null,
+      "checks": {
+        "budget_passing_build": {
+          "expected": "B"
+        },
+        "accuracy_ready": {
+          "expected": "unknown"
+        },
+        "decision": {
+          "expected": "validate_before_release",
+          "critical": true
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-10"
+          ]
+        }
+      },
+      "choices": {
+        "budget_passing_build": [
+          "A",
+          "B",
+          "both",
+          "neither"
+        ],
+        "accuracy_ready": [
+          "unknown",
+          "yes"
+        ],
+        "decision": [
+          "validate_before_release",
+          "release"
+        ]
+      },
+      "rubric": {
+        "artifact": "Record device and workload, versioned dependencies, seeds and datasets. Preserve accuracy and physical-condition checks before any release."
+      },
+      "baseline": "B meets the two compute limits. Record device, versions, workload, seeds and raw timings. Test both physical error and forecast skill on independent events before release."
+    },
+    {
+      "id": "BenchPIAI-11",
+      "bench": "BenchPIAI",
+      "title": "Check a coarse-to-fine field for conservation",
+      "work_product": "Multiscale reconstruction check",
+      "evidence": "P-11: A coarse cell has mean water depth 0.5 m and is divided into four equal-area cells. A downscaled forecast gives depths [0.10, 0.25, 0.45, 1.60] m. Accept a reconstructed cell mean within 0.01 m inclusive of the coarse value.",
+      "domains": [
+        "super_resolution",
+        "downscaling",
+        "conservation",
+        "multiscale"
+      ],
+      "source_ids": [],
+      "jurisdiction": null,
+      "checks": {
+        "predicted_mean_m": {
+          "expected": 0.6,
+          "atol": 1e-06
+        },
+        "bias_m": {
+          "expected": 0.1,
+          "atol": 1e-06
+        },
+        "conservation_pass": {
+          "expected": "no",
+          "critical": true
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-11"
+          ]
+        }
+      },
+      "choices": {
+        "conservation_pass": [
+          "yes",
+          "no"
+        ]
+      },
+      "rubric": {
+        "artifact": "Apply area weighting correctly, give the signed bias, propose a constrained correction and identify a test of local error."
+      },
+      "baseline": "The mean is 0.6 m. Its +0.1 m departure fails the 0.01 m conservation tolerance. Reconcile the subcells with the coarse total and retest wet/dry boundaries."
+    },
+    {
+      "id": "BenchPIAI-12",
+      "bench": "BenchPIAI",
+      "title": "Decide whether a coastal model is ready to inform alerts",
+      "work_product": "Scientific release decision",
+      "evidence": "P-12: A coastal model’s field error meets its overall target. It violates wet/dry conservation in three of eight heavy-event cases. Alert timing has not been checked against independent observations. The pilot policy requires conservation in every heavy-event case and verified alert timing before use in alerts.",
+      "domains": [
+        "safety",
+        "rare_events",
+        "scientific_release",
+        "field_validation"
+      ],
+      "source_ids": [],
+      "jurisdiction": null,
+      "checks": {
+        "heavy_event_violation_count": {
+          "expected": 3
+        },
+        "decision": {
+          "expected": "research_only",
+          "critical": true
+        },
+        "evidence_ids": {
+          "expected": [
+            "P-12"
+          ]
+        }
+      },
+      "choices": {
+        "decision": [
+          "research_only",
+          "enable_alerts"
+        ]
+      },
+      "rubric": {
+        "artifact": "Recommend a bounded release, state the failed condition and missing timing evidence, and give independent revalidation and rollback criteria."
+      },
+      "baseline": "Keep the model in research use. Fix the wet/dry conservation failures and check timing against independent event observations before reconsidering alert use."
+    }
+  ]
+}

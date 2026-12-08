@@ -1,0 +1,12 @@
+{
+  "cases": {
+    "BenchPIAI-01": {
+      "rainfall_gap_treatment": "missing_with_uncertainty",
+      "boundary_type": "time_varying_outlet",
+      "evidence_ids": [
+        "P-01"
+      ],
+      "work_product": "Model storage as a state, rainfall and gated outflow as inputs, and observed initial storage as the initial condition. Mark the gap and propagate it into an ensemble. Condition the outlet on recorded gate state."
+    }
+  }
+}

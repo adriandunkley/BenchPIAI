@@ -1,0 +1,160 @@
+{
+  "version": "0.1.0",
+  "partition": "public_practice",
+  "cases": [
+    {
+      "id": "PH-01",
+      "track": "physics",
+      "title": "Heat diffusion with one initial mode",
+      "tags": [
+        "diffusion",
+        "initial_boundary"
+      ],
+      "prompt": "Solve the one-dimensional heat equation u_t = k u_xx on 0 <= x <= 1, with both boundary values zero. The initial value is u(x,0) = a sin(pi*x) + b sin(3*pi*x). All quantities are in consistent unit-normalised coordinates. Return an object with one field, field_values, with one row per supplied t and columns x = j/16 for j=0 through 16, in ascending order. Keep at least six decimal places of precision. Include t=0.",
+      "physics": {
+        "family": "heat",
+        "inputs": {
+          "k": 0.12,
+          "a": 1.0,
+          "b": 0.0,
+          "t": [
+            0.0,
+            0.05,
+            0.15,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "id": "PH-02",
+      "track": "physics",
+      "title": "Heat diffusion with two decay rates",
+      "tags": [
+        "diffusion",
+        "initial_boundary",
+        "multiple_modes"
+      ],
+      "prompt": "Solve the one-dimensional heat equation u_t = k u_xx on 0 <= x <= 1, with both boundary values zero. The initial value is u(x,0) = a sin(pi*x) + b sin(3*pi*x). All quantities are in consistent unit-normalised coordinates. Return an object with one field, field_values, with one row per supplied t and columns x = j/16 for j=0 through 16, in ascending order. Keep at least six decimal places of precision. Include t=0.",
+      "physics": {
+        "family": "heat",
+        "inputs": {
+          "k": 0.19,
+          "a": 0.85,
+          "b": 0.11,
+          "t": [
+            0.0,
+            0.025,
+            0.08,
+            0.22
+          ]
+        }
+      }
+    },
+    {
+      "id": "PH-03",
+      "track": "physics",
+      "title": "A tracer transported east along a periodic transect",
+      "tags": [
+        "transport",
+        "mass_conservation"
+      ],
+      "prompt": "Solve passive tracer transport u_t + v u_x = 0 on a periodic one-kilometre interval. Use x in kilometres and t in hours. Initial concentration is mean + a sin(2*pi*x) + b cos(4*pi*x). The wind speed v is in kilometres per hour and can be negative. Return field_values with one row per supplied t, in order, and x = j/16 for j=0 through 15. Keep at least six decimal places of precision. The interval wraps at x=1.",
+      "physics": {
+        "family": "advection",
+        "inputs": {
+          "v": 0.25,
+          "mean": 1.2,
+          "a": 0.45,
+          "b": 0.12,
+          "t": [
+            0.0,
+            0.25,
+            0.75,
+            1.5
+          ]
+        }
+      }
+    },
+    {
+      "id": "PH-04",
+      "track": "physics",
+      "title": "A tracer transported west at a fractional grid shift",
+      "tags": [
+        "transport",
+        "mass_conservation",
+        "reversed_flow"
+      ],
+      "prompt": "Solve passive tracer transport u_t + v u_x = 0 on a periodic one-kilometre interval. Use x in kilometres and t in hours. Initial concentration is mean + a sin(2*pi*x) + b cos(4*pi*x). The wind speed v is in kilometres per hour and can be negative. Return field_values with one row per supplied t, in order, and x = j/16 for j=0 through 15. Keep at least six decimal places of precision. The interval wraps at x=1.",
+      "physics": {
+        "family": "advection",
+        "inputs": {
+          "v": -0.37,
+          "mean": 0.8,
+          "a": 0.3,
+          "b": 0.15,
+          "t": [
+            0.0,
+            0.2,
+            0.55,
+            1.1
+          ]
+        }
+      }
+    },
+    {
+      "id": "PH-05",
+      "track": "physics",
+      "title": "Rainfall, infiltration and catchment storage",
+      "tags": [
+        "rainfall_runoff",
+        "mass_conservation"
+      ],
+      "prompt": "Simulate the water balance of a synthetic catchment in one-hour steps. At each step infiltrate the lesser of that hour's rainfall depth and the infiltration capacity. Convert excess depth in millimetres to a volume in cubic metres using area_m2/1000. Add this volume to the starting storage for the step. Discharge the lesser of available storage and outlet_capacity_m3_per_hour. Any remaining water stays in storage. The exercise has no other flows or storage cap. Return storage_m3 (start value then one end value for each rainfall step) and discharge_m3 (one volume per step).",
+      "physics": {
+        "family": "water",
+        "inputs": {
+          "rainfall_mm": [
+            4,
+            12,
+            20,
+            1,
+            0
+          ],
+          "area_m2": 250000,
+          "infiltration_mm_per_hour": 3,
+          "outlet_capacity_m3_per_hour": 2000,
+          "initial_storage_m3": 150
+        }
+      }
+    },
+    {
+      "id": "PH-06",
+      "track": "physics",
+      "title": "A dry catchment empties between pulses",
+      "tags": [
+        "rainfall_runoff",
+        "mass_conservation",
+        "dry_limit"
+      ],
+      "prompt": "Simulate the water balance of a synthetic catchment in one-hour steps. At each step infiltrate the lesser of that hour's rainfall depth and the infiltration capacity. Convert excess depth in millimetres to a volume in cubic metres using area_m2/1000. Add this volume to the starting storage for the step. Discharge the lesser of available storage and outlet_capacity_m3_per_hour. Any remaining water stays in storage. The exercise has no other flows or storage cap. Return storage_m3 (start value then one end value for each rainfall step) and discharge_m3 (one volume per step).",
+      "physics": {
+        "family": "water",
+        "inputs": {
+          "rainfall_mm": [
+            0,
+            5,
+            0,
+            13,
+            0,
+            0
+          ],
+          "area_m2": 120000,
+          "infiltration_mm_per_hour": 4,
+          "outlet_capacity_m3_per_hour": 450,
+          "initial_storage_m3": 0
+        }
+      }
+    }
+  ]
+}
